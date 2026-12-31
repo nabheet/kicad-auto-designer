@@ -144,7 +144,7 @@ class KiCadAutoDesigner:
         
         # 2. Power management (AP62, regulators, big filter caps)
         power_management = [fp for fp in footprints if any(x in fp.GetReference().upper() for x in ['AP62', 'AP6225', 'D12V'])]
-        power_caps = [fp for fp in footprints if any(x in fp.GetReference().upper() for x in ['C3', 'C8', 'C_bulk'])]
+        power_caps = [fp for fp in footprints if any(x in fp.GetReference().upper() for x in ['C3', 'C8', 'C_BULK'])]
         power_group = power_management + power_caps
         
         # 3. Main processor (U4, its bypass caps)
