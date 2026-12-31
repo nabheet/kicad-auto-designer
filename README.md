@@ -1,202 +1,119 @@
 # KiCad Auto Designer
 
-An intelligent PCB layout automation plugin for KiCad 9.0 that automatically places components using connectivity-aware algorithms, creating professional, compact layouts optimized for signal integrity and manufacturability.
+KiCad 9 action plugin that groups and places printed circuit board (PCB)
+footprints automatically, then creates an edge-cut outline when the board has
+none.
 
-## Features
-
-- **🔌 Connectivity-Aware Placement**: Groups components by electrical function and signal flow
-  - Power management subsystem
-  - Wireless/RF components isolation
-  - Processor and support circuitry
-  - Motor control circuits
-  - Interface connectors
-
-- **📐 Professional Layout Algorithms**:
-  - Square-aspect-ratio shelf packing for efficient space utilization
-  - 2D local-search compaction for optimal density
-  - Force-directed relaxation to eliminate overlaps
-  - Intelligent edge placement for connectors and antennas
-
-- **🎯 Smart Component Recognition**:
-  - Automatic connector detection (USB, UART, JTAG, power jacks)
-  - Antenna component identification
-  - Reference designator pattern matching
-  - Component grouping by electrical relationships
-
-- **⚡ Optimization Features**:
-  - Minimizes trace lengths between connected components
-  - Maintains proper clearances and spacing
-  - Automatically creates board edge cuts
-  - Centers layout on board for symmetry
-
-## Installation
-
-### Method 1: Direct Installation
-
-1. Locate your KiCad scripting plugins directory:
-   - **macOS**: `~/Documents/KiCad/9.0/scripting/plugins/`
-   - **Linux**: `~/.config/kicad/9.0/scripting/plugins/`
-   - **Windows**: `%APPDATA%\kicad\9.0\scripting\plugins\`
-
-2. Copy `kicad_auto_designer.py` to the plugins directory
-
-3. Restart KiCad PCB Editor or refresh plugins
-
-### Method 2: Symbolic Link (Development)
-
-```bash
-# macOS/Linux
-ln -s /path/to/kicad_auto_designer.py ~/Documents/KiCad/9.0/scripting/plugins/
-
-# Windows (Command Prompt as Administrator)
-mklink "%APPDATA%\kicad\9.0\scripting\plugins\kicad_auto_designer.py" "C:\path\to\kicad_auto_designer.py"
-```
-
-## Usage
-
-1. Open your PCB file in KiCad PCB Editor
-2. Navigate to **Tools → External Plugins → KiCad Auto Designer**
-3. Click **Run** to execute automatic layout
-4. The plugin will:
-   - Group components by connectivity and function
-   - Pack them into a compact rectangular layout
-   - Place connectors and antennas at board edges
-   - Create edge cuts boundary
-   - Center the entire layout
-
-### Before Running
-
-- Ensure all components are imported from schematic
-- Set approximate board size (can be adjusted after)
-- Save your work (plugin creates a backup state)
-
-### After Running
-
-- Review component placement
-- Fine-tune specific positions if needed
-- Run DRC (Design Rules Check) to verify clearances
-- Proceed with routing
-
-## How It Works
-
-### Layout Algorithm
-
-1. **Component Categorization**:
-
-   ```text
-   Power Management → Wireless → Processor → Motor Control → Interfaces → Passives
-   ```
-
-2. **Packing Strategy**:
-   - Calculates target width for square-aspect layout
-   - Uses Next-Fit Decreasing Height (NFDH) shelf packing
-   - Tests component rotations for better fit
-   - Compacts rows and columns
-
-3. **Optimization Passes**:
-   - **2D Compaction**: 80 iterations of local moves and swaps
-   - **Force-Directed Relaxation**: 20 iterations with 0.05mm minimum spacing
-   - **Overlap Resolution**: Greedy pairwise collision detection
-
-4. **Edge Placement**:
-   - Antenna → Bottom-left corner (isolated)
-   - Power connectors → Bottom edge (0° orientation)
-   - Data connectors → Right edge (90° orientation)
-   - 4mm board margin, 2mm component spacing
-
-5. **Finalization**:
-   - Center layout on board
-   - Create rectangular edge cuts with 2mm margin
-   - Refresh display
-
-## Configuration
-
-Edit these parameters in `kicad_auto_designer.py`:
-
-```python
-# Spacing and margins
-min_spacing_nm = int(0.01 * 1_000_000)  # 0.01mm minimum spacing
-margin_nm = int(1 * 1_000_000)          # 1mm board margin
-
-# Compaction iterations
-max_iterations = 80                      # 2D compaction passes
-
-# Relaxation parameters
-relax_iterations = 20                    # Force-directed iterations
-min_spacing_relax = 0.05                 # 0.05mm spacing target
-
-# Edge placement
-board_margin_mm = 4.0                    # 4mm from edge
-edge_spacing_mm = 2.0                    # 2mm between edge components
-```
-
-## Component Recognition Patterns
-
-### Connectors
-
-- USB: `USB`, `J_USB`
-- UART: `UART`, `SERIAL`, `TX`, `RX`
-- JTAG: `JTAG`, `SWD`, `DEBUG`
-- Power: `BARREL`, `JACK`, `PWR`, `VIN`
-- GPIO: `GPIO`, `HEADER`, `PIN`
-
-### Special Components
-
-- Antenna: `ANTENNA`, `ANT`, `U2`
-- Wireless: `U1`, `ESP`, `BLE`, `WIFI`
-- Processor: `U4`, `MCU`, `CPU`
-- Motor: `DRV`, `MOTOR`, `U3`
+Experimental: there is no test suite in this repository. A benchmark of this
+plugin on a 58-footprint board, recorded in the README of the separate
+`kicad-floorplan` project (KiCad Floorplan Seed), measured 69 courtyard
+overlaps and 56 of 58 footprints outside the board outline. Review and correct
+the placement before routing.
 
 ## Requirements
 
-- **KiCad Version**: 9.0 or later
-- **Python**: 3.8+ (bundled with KiCad)
-- **Dependencies**:
-  - `pcbnew` (KiCad Python API)
-  - `wx` (GUI dialogs)
-  - Standard library: `math`, `random`
+- KiCad 9.0, which provides the `pcbnew` and `wx` Python modules used by the
+  plugin.
+- A PCB open in KiCad PCB Editor with at least one footprint on it.
+- No extra Python packages.
 
-## Known Limitations
+## Install
 
-- Does not consider existing traces (place components before routing)
-- Manual DRC verification recommended after placement
-- Complex boards (>100 components) may require multiple runs
-- Net-aware optimization is connectivity-based, not electrical rules-aware
+Copy or symlink `kicad_auto_designer.py` into KiCad 9's user scripting plugins
+directory ([KiCad 9 PCB Editor documentation](https://docs.kicad.org/9.0/en/pcbnew/pcbnew.html)):
 
-## Roadmap
+| Platform | Plugins directory |
+| --- | --- |
+| macOS | `~/Documents/KiCad/9.0/scripting/plugins/` |
+| Linux | `~/.local/share/kicad/9.0/scripting/plugins/` |
+| Windows | `%HOME%\Documents\KiCad\9.0\scripting\plugins\` |
 
-- [ ] Net-length optimization for matched pairs
-- [ ] Layer-aware component placement
-- [ ] Thermal via placement for power components
-- [ ] Interactive placement with user hints
-- [ ] Undo/redo support
-- [ ] Batch processing for multiple boards
-- [ ] Custom component grouping rules
+From the repository root, macOS:
 
-## Contributing
+```bash
+mkdir -p ~/Documents/KiCad/9.0/scripting/plugins
+ln -s "$PWD/kicad_auto_designer.py" ~/Documents/KiCad/9.0/scripting/plugins/
+```
 
-Contributions are welcome! Areas for improvement:
+Linux:
 
-1. **Algorithm Enhancements**: Better packing, net-aware placement
-2. **Component Recognition**: More patterns, ML-based classification
-3. **Optimization**: Performance improvements for large boards
-4. **Testing**: Test cases for various board types
-5. **Documentation**: Usage examples, video tutorials
+```bash
+mkdir -p ~/.local/share/kicad/9.0/scripting/plugins
+ln -s "$PWD/kicad_auto_designer.py" ~/.local/share/kicad/9.0/scripting/plugins/
+```
+
+Windows: copy `kicad_auto_designer.py` into
+`%HOME%\Documents\KiCad\9.0\scripting\plugins\`.
+
+Restart KiCad PCB Editor, or use **Tools → External Plugins → Refresh
+Plugins**.
+
+## Quick start
+
+1. Save a copy of the board file. The plugin changes footprint positions on
+   the open board and does not save the file or create a backup.
+2. Open the `.kicad_pcb` file in KiCad PCB Editor.
+3. Select **Tools → External Plugins → Auto Layout Components**. This is the
+   plugin name registered by `KiCadAutoDesignerPlugin`.
+4. On success KiCad shows a **Components laid out successfully!** dialog. The
+   plugin log in the console reports the component groups and placement counts.
+   If the board has no footprints, the run stops with **Layout failed. Check
+   the console for details.**
+5. Verify the result: check for courtyard overlaps, confirm parts sit inside
+   the outline, and run KiCad's design rule check (DRC) before routing.
+
+The run does not save the board or check design rules.
+
+## Capabilities
+
+The plugin processes all footprints returned by the board in one run:
+
+- **Groups** footprints by reference-designator patterns into wireless, power,
+  processor, motor control, interface, and passive groups.
+- **Packs** them into rows with next-fit decreasing height shelf packing and
+  optional 90-degree rotation, targeting a square layout inside the board
+  margin.
+- **Compacts** the result with up to 80 local move, swap, and gravity passes.
+- **Relaxes** overlaps for up to 20 iterations with a 0.05 mm spacing target.
+- **Centers** the footprint layout at (100 mm, 100 mm) on the sheet.
+- **Adds edge cuts** as a rectangle 5 mm outside the footprint bounding box
+  when the board has no existing `Edge.Cuts`. An existing board outline is
+  preserved and not resized.
+
+It does not read nets, traces, keepouts, or design rules, and it measures
+footprints with `GetBoundingBox()` rather than courtyards. Existing routing is
+ignored, so run it before routing. See [docs/DESIGN.md](docs/DESIGN.md) for
+the algorithm, grouping patterns, and tuning constants.
+
+## Configuration
+
+Placement constants are defined in `kicad_auto_designer.py`. The main values
+are the 0.01 mm minimum spacing, 1 mm inner-area margin, 80 compaction
+iterations, 20 relaxation iterations with 0.05 mm target spacing, 5 mm edge-cut
+margin, and the (100 mm, 100 mm) centering point. Edit them in the script and
+reload the plugin. [docs/DESIGN.md](docs/DESIGN.md) lists where each value is
+set.
+
+## Troubleshooting
+
+- **Layout failed**: check that the board has footprints and inspect the
+  console log for the `[AUTO DESIGNER]` messages.
+- **Parts overlap or land outside the outline**: the placer uses bounding
+  boxes and does not fully resolve collisions. Move parts manually or use a
+  different placer, then run DRC.
+- **Edge cuts unchanged**: the plugin preserves an existing board outline and
+  only creates one when none exists.
+- **Reports and questions**: use this repository's GitHub issue tracker.
+
+## Development
+
+The repository contains a single Python file, `kicad_auto_designer.py`, with
+the layout class `KiCadAutoDesigner` and the action plugin entry
+`KiCadAutoDesignerPlugin`. There is no test suite, linter configuration, or
+continuous integration. To iterate, symlink the file into KiCad's plugins
+directory, run it in PCB Editor, and reload with **Refresh Plugins** after each
+edit.
 
 ## License
 
-This project is licensed under the **GNU General Public License v3.0** (GPLv3) - see the [LICENSE](LICENSE) file for details.
-
-## Author
-
-Created for professional PCB design automation. For issues, feature requests, or contributions, please use the GitHub issue tracker.
-
-## Acknowledgments
-
-- KiCad development team for the excellent Python API
-- Shelf packing algorithms from computational geometry literature
-- Force-directed layout concepts from graph theory
-
----
-
-**⚡ Happy Auto-Designing!** 🚀
+GNU General Public License version 3.0. See [LICENSE](LICENSE).
